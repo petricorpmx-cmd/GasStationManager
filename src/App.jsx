@@ -1,12 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { Menu, LogOut } from 'lucide-react';
-import {
-  initialUnidades,
-  initialUsuarios,
-  initialCotos,
-  initialConsumos,
-  emptyFuelRegistration,
-} from './data/initialState';
+import { Menu, LogOut, Loader2, AlertCircle } from 'lucide-react';
+import { emptyFuelRegistration } from './data/initialState';
+import { useFleetData } from './hooks/useFleetData';
 import { useFilteredConsumos } from './hooks/useFilteredConsumos';
 import { useSummaryReport } from './hooks/useSummaryReport';
 import Sidebar from './components/layout/Sidebar';
@@ -41,9 +36,27 @@ const App = () => {
   const [timeFilter, setTimeFilter] = useState('todo');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [viewUnitId, setViewUnitId] = useState(null);
+  const [currentFuelRegistration, setCurrentFuelRegistration] =
+    useState(emptyFuelRegistration);
 
-  const [unidades, setUnidades] = useState(initialUnidades);
-  const [usuarios, setUsuarios] = useState(initialUsuarios);
+  const {
+    unidades,
+    usuarios,
+    cotos,
+    consumos,
+    loading,
+    error,
+    refresh,
+    addUnidad,
+    updateUnidad,
+    addUsuario,
+    updateUsuario,
+    addCoto,
+    updateCoto,
+    addConsumo,
+    updateConsumo,
+    deleteConsumo,
+  } = useFleetData();
 
   useEffect(() => {
     if (currentUser) {
@@ -52,24 +65,23 @@ const App = () => {
       localStorage.removeItem(STORAGE_USER_KEY);
     }
   }, [currentUser]);
-  const [cotos, setCotos] = useState(initialCotos);
-  const [consumos, setConsumos] = useState(initialConsumos);
-  const [currentFuelRegistration, setCurrentFuelRegistration] =
-    useState(emptyFuelRegistration);
 
   const filteredConsumos = useFilteredConsumos(consumos, timeFilter);
   const { summaryReport, totals } = useSummaryReport(unidades, filteredConsumos);
 
-  const handleSubmitFuel = (e) => {
+  const handleSubmitFuel = async (e) => {
     e.preventDefault();
     if (activeTab === 'consumo') {
-      const record = { ...currentFuelRegistration, id: Date.now() };
-      setConsumos([...consumos, record]);
-      setCurrentFuelRegistration({
-        ...emptyFuelRegistration,
-        fecha: new Date().toISOString().split('T')[0],
-        cotoId: null,
-      });
+      try {
+        await addConsumo(currentFuelRegistration);
+        setCurrentFuelRegistration({
+          ...emptyFuelRegistration,
+          fecha: new Date().toISOString().split('T')[0],
+          cotoId: null,
+        });
+      } catch (err) {
+        console.error(err);
+      }
     }
     setIsModalOpen(false);
   };
@@ -88,6 +100,36 @@ const App = () => {
         usuarios={usuarios}
         onLogin={handleLogin}
       />
+    );
+  }
+
+  if (loading) {
+    return (
+      <div className="flex h-screen items-center justify-center bg-slate-50">
+        <div className="flex flex-col items-center gap-4">
+          <Loader2 className="h-10 w-10 animate-spin text-blue-600" />
+          <p className="text-slate-600 font-medium">Cargando datos...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="flex h-screen items-center justify-center bg-slate-50 p-6">
+        <div className="max-w-md rounded-2xl bg-red-50 border border-red-200 p-6 text-center">
+          <AlertCircle className="h-12 w-12 text-red-500 mx-auto mb-3" />
+          <h2 className="font-bold text-red-800 mb-2">Error al cargar los datos</h2>
+          <p className="text-sm text-red-700 mb-4">{error}</p>
+          <button
+            type="button"
+            onClick={refresh}
+            className="px-4 py-2 bg-red-600 text-white font-bold rounded-xl hover:bg-red-700"
+          >
+            Reintentar
+          </button>
+        </div>
+      </div>
     );
   }
 
@@ -145,10 +187,8 @@ const App = () => {
               unidades={unidades}
               consumos={consumos}
               usuarios={usuarios}
-              onUpdateConsumo={(updated) =>
-                setConsumos(consumos.map(c => (c.id === updated.id ? updated : c)))
-              }
-              onDeleteConsumo={(id) => setConsumos(consumos.filter(c => c.id !== id))}
+              onUpdateConsumo={updateConsumo}
+              onDeleteConsumo={deleteConsumo}
               onBack={() => setViewUnitId(null)}
             />
           ) : (
@@ -169,7 +209,8 @@ const App = () => {
               {activeTab === 'unidades' && (
                 <UnidadesPage
                   unidades={unidades}
-                  setUnidades={setUnidades}
+                  addUnidad={addUnidad}
+                  updateUnidad={updateUnidad}
                   onViewUnitDatabase={(unit) => setViewUnitId(unit.id)}
                 />
               )}
@@ -184,10 +225,18 @@ const App = () => {
                 />
               )}
               {activeTab === 'usuarios' && (
-                <UsuariosPage usuarios={usuarios} setUsuarios={setUsuarios} />
+                <UsuariosPage
+                  usuarios={usuarios}
+                  addUsuario={addUsuario}
+                  updateUsuario={updateUsuario}
+                />
               )}
               {activeTab === 'cotos' && (
-                <CotosPage cotos={cotos} setCotos={setCotos} />
+                <CotosPage
+                  cotos={cotos}
+                  addCoto={addCoto}
+                  updateCoto={updateCoto}
+                />
               )}
             </>
           )}

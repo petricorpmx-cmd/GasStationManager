@@ -11,10 +11,12 @@ const AddCotoModal = ({ isOpen, onClose, onSave }) => {
 
   if (!isOpen) return null;
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    onSave({ codigo: codigo.trim() });
-    onClose();
+    try {
+      await onSave({ codigo: codigo.trim() });
+      onClose();
+    } catch (_) {}
   };
 
   return (

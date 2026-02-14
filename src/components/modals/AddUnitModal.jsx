@@ -15,15 +15,17 @@ const AddUnitModal = ({ isOpen, onClose, onSave, nextConsecutivo }) => {
 
   if (!isOpen) return null;
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    onSave({
-      numeroUnidad: `U-${nextConsecutivo}`,
-      modelo: modelo.trim(),
-      placas: matricula.trim(),
-      estado: 'Activo',
-    });
-    onClose();
+    try {
+      await onSave({
+        numeroUnidad: `U-${nextConsecutivo}`,
+        modelo: modelo.trim(),
+        placas: matricula.trim(),
+        estado: 'Activo',
+      });
+      onClose();
+    } catch (_) {}
   };
 
   return (

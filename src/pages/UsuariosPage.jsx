@@ -4,15 +4,13 @@ import AddUserModal from '../components/modals/AddUserModal';
 
 const PAGE_SIZES = [5, 10, 25, 50];
 
-const UsuariosPage = ({ usuarios, setUsuarios }) => {
+const UsuariosPage = ({ usuarios, addUsuario, updateUsuario }) => {
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [editRow, setEditRow] = useState({ nombre: '', departamento: '', email: '', newPassword: '' });
   const [search, setSearch] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
-
-  const nextId = usuarios.length > 0 ? Math.max(...usuarios.map(u => u.id), 0) + 1 : 1;
 
   const filteredUsuarios = useMemo(() => {
     if (!search.trim()) return usuarios;
@@ -42,8 +40,8 @@ const UsuariosPage = ({ usuarios, setUsuarios }) => {
     if (currentPage > totalPages) setCurrentPage(totalPages);
   }, [totalPages]);
 
-  const handleAddUser = (newUser) => {
-    setUsuarios([...usuarios, { ...newUser, id: nextId }]);
+  const handleAddUser = async (newUser) => {
+    await addUsuario(newUser);
   };
 
   const startEdit = (u) => {
@@ -56,18 +54,23 @@ const UsuariosPage = ({ usuarios, setUsuarios }) => {
     setEditRow({ nombre: '', departamento: '', email: '', newPassword: '' });
   };
 
-  const saveEdit = () => {
+  const saveEdit = async () => {
     if (editingId == null) return;
+    const u = usuarios.find((x) => x.id === editingId);
+    if (!u) return;
     const updated = {
-      ...usuarios.find(u => u.id === editingId),
       nombre: editRow.nombre,
       departamento: editRow.departamento,
-      email: editRow.email.trim().toLowerCase() || undefined,
+      email: editRow.email.trim().toLowerCase() || u.email,
     };
     if (editRow.newPassword.trim()) updated.password = editRow.newPassword;
-    setUsuarios(usuarios.map(u => (u.id === editingId ? updated : u)));
-    setEditingId(null);
-    setEditRow({ nombre: '', departamento: '', email: '', newPassword: '' });
+    try {
+      await updateUsuario(editingId, updated);
+      setEditingId(null);
+      setEditRow({ nombre: '', departamento: '', email: '', newPassword: '' });
+    } catch (err) {
+      console.error(err);
+    }
   };
 
   const pageNumbers = useMemo(() => {

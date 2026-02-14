@@ -19,15 +19,17 @@ const AddUserModal = ({ isOpen, onClose, onSave }) => {
 
   if (!isOpen) return null;
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    onSave({
-      nombre: nombre.trim(),
-      departamento: departamento.trim(),
-      email: email.trim().toLowerCase(),
-      password: password,
-    });
-    onClose();
+    try {
+      await onSave({
+        nombre: nombre.trim(),
+        departamento: departamento.trim(),
+        email: email.trim().toLowerCase(),
+        password: password,
+      });
+      onClose();
+    } catch (_) {}
   };
 
   return (

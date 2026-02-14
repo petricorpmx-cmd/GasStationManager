@@ -4,15 +4,13 @@ import AddCotoModal from '../components/modals/AddCotoModal';
 
 const PAGE_SIZES = [5, 10, 25, 50];
 
-const CotosPage = ({ cotos, setCotos }) => {
+const CotosPage = ({ cotos, addCoto, updateCoto }) => {
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [editCodigo, setEditCodigo] = useState('');
   const [search, setSearch] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
-
-  const nextId = cotos.length > 0 ? Math.max(...cotos.map(c => c.id), 0) + 1 : 1;
 
   const filteredCotos = useMemo(() => {
     if (!search.trim()) return cotos;
@@ -37,8 +35,8 @@ const CotosPage = ({ cotos, setCotos }) => {
     if (currentPage > totalPages) setCurrentPage(totalPages);
   }, [totalPages]);
 
-  const handleAddCoto = (newCoto) => {
-    setCotos([...cotos, { ...newCoto, id: nextId }]);
+  const handleAddCoto = async (newCoto) => {
+    await addCoto(newCoto);
   };
 
   const startEdit = (c) => {
@@ -51,15 +49,15 @@ const CotosPage = ({ cotos, setCotos }) => {
     setEditCodigo('');
   };
 
-  const saveEdit = () => {
+  const saveEdit = async () => {
     if (editingId == null) return;
-    setCotos(
-      cotos.map(c =>
-        c.id === editingId ? { ...c, codigo: editCodigo.trim() } : c
-      )
-    );
-    setEditingId(null);
-    setEditCodigo('');
+    try {
+      await updateCoto(editingId, { codigo: editCodigo.trim() });
+      setEditingId(null);
+      setEditCodigo('');
+    } catch (err) {
+      console.error(err);
+    }
   };
 
   const pageNumbers = useMemo(() => {

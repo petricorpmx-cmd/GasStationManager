@@ -4,16 +4,13 @@ import AddUnitModal from '../components/modals/AddUnitModal';
 
 const PAGE_SIZES = [5, 10, 25, 50];
 
-const UnidadesPage = ({ unidades, setUnidades, onViewUnitDatabase }) => {
+const UnidadesPage = ({ unidades, addUnidad, updateUnidad, onViewUnitDatabase }) => {
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [editRow, setEditRow] = useState({});
   const [search, setSearch] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
-
-  const nextConsecutivo = unidades.length + 1;
-  const nextId = unidades.length > 0 ? Math.max(...unidades.map(u => u.id), 0) + 1 : 1;
 
   const filteredUnidades = useMemo(() => {
     if (!search.trim()) return unidades;
@@ -44,8 +41,8 @@ const UnidadesPage = ({ unidades, setUnidades, onViewUnitDatabase }) => {
     if (currentPage > totalPages) setCurrentPage(totalPages);
   }, [totalPages]);
 
-  const handleAddUnit = (newUnit) => {
-    setUnidades([...unidades, { ...newUnit, id: nextId }]);
+  const handleAddUnit = async (newUnit) => {
+    await addUnidad(newUnit);
   };
 
   const startEdit = (u) => {
@@ -58,17 +55,22 @@ const UnidadesPage = ({ unidades, setUnidades, onViewUnitDatabase }) => {
     setEditRow({});
   };
 
-  const saveEdit = () => {
+  const saveEdit = async () => {
     if (editingId == null) return;
-    setUnidades(
-      unidades.map(u =>
-        u.id === editingId
-          ? { ...u, modelo: editRow.modelo, placas: editRow.placas, estado: editRow.estado }
-          : u
-      )
-    );
-    setEditingId(null);
-    setEditRow({});
+    const u = unidades.find((x) => x.id === editingId);
+    if (!u) return;
+    try {
+      await updateUnidad(editingId, {
+        ...u,
+        modelo: editRow.modelo,
+        placas: editRow.placas,
+        estado: editRow.estado,
+      });
+      setEditingId(null);
+      setEditRow({});
+    } catch (err) {
+      console.error(err);
+    }
   };
 
   const pageNumbers = useMemo(() => {
@@ -282,7 +284,7 @@ const UnidadesPage = ({ unidades, setUnidades, onViewUnitDatabase }) => {
         isOpen={addModalOpen}
         onClose={() => setAddModalOpen(false)}
         onSave={handleAddUnit}
-        nextConsecutivo={nextConsecutivo}
+        nextConsecutivo={unidades.length + 1}
       />
     </div>
   );
